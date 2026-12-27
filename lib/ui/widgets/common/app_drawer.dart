@@ -61,7 +61,8 @@ class AppDrawer extends StatelessWidget {
                 context.global.audioPlayer.stop();
                 context.global.audioRepository
                   ..userAudiosNotifier.value = []
-                  ..userAlbumsNotifier.value = [];
+                  ..userAlbumsNotifier.value = []
+                  ..updateUser(null);
                 context.global.user = null;
                 context.router.replace(const AuthRoute());
               },

@@ -37,10 +37,10 @@ class AppAudioPlayer extends AudioPlayer {
 class AppAudioPlayerController with ChangeNotifier {
   AppAudioPlayerController(AppConfig config) {
     _playbackStreamSubscription = _player.playbackEventStream.listen(
-      _listenPlaybackEvent,
+      _playbackListener,
     );
     _playerStateStreamSubscription = _player.playerStateStream.listen(
-      _listenPlayerState,
+      _playerStateListener,
     );
 
     _player
@@ -60,6 +60,7 @@ class AppAudioPlayerController with ChangeNotifier {
   List<int> get shuffleIndices => _player.shuffleIndices;
 
   final _player = AppAudioPlayer();
+  final _shuffleOrder = ReorderableShuffleOrder();
 
   late final StreamSubscription<PlaybackEvent?> _playbackStreamSubscription;
   late final StreamSubscription<PlayerState?> _playerStateStreamSubscription;
@@ -125,28 +126,34 @@ class AppAudioPlayerController with ChangeNotifier {
       playlist,
       initialIndex: initialIndex,
       initialPosition: Duration.zero,
+      shuffleOrder: _shuffleOrder,
     );
     await _player.play();
     return notifyListeners();
   }
 
+  /// Reorders the queue as displayed: shuffle-order positions when shuffle
+  /// mode is enabled, source positions otherwise.
   Future<void> move(int currentIndex, int newIndex) async {
     if (_player.shuffleModeEnabled) {
-      _player.shuffleIndices.insert(
+      _shuffleOrder.move(
+        currentIndex,
         newIndex > currentIndex ? newIndex - 1 : newIndex,
-        _player.shuffleIndices.removeAt(currentIndex),
       );
+      await _player.shuffle();
       return notifyListeners();
     }
-    currentPlaylist!.insert(
-      newIndex > currentIndex ? newIndex - 1 : newIndex,
-      currentPlaylist!.removeAt(currentIndex),
-    );
+    await moveSource(currentIndex, newIndex);
+  }
+
+  /// Reorders the underlying playlist (source positions), regardless of
+  /// shuffle mode.
+  Future<void> moveSource(int currentIndex, int newIndex) async {
+    if (currentPlaylist == null) return;
+    final to = newIndex > currentIndex ? newIndex - 1 : newIndex;
+    currentPlaylist!.insert(to, currentPlaylist!.removeAt(currentIndex));
     notifyListeners();
-    await _player.moveAudioSource(
-      currentIndex,
-      newIndex > currentIndex ? newIndex - 1 : newIndex,
-    );
+    await _player.moveAudioSource(currentIndex, to);
   }
 
   Future<void> playNext(PlayerAudio audio) async {
@@ -155,8 +162,30 @@ class AppAudioPlayerController with ChangeNotifier {
     }
 
     final index = currentPlaylist!.indexOf(audio);
+    if (_player.shuffleModeEnabled) {
+      var sourceIndex = index;
+      if (sourceIndex == -1) {
+        currentPlaylist!.add(audio);
+        await _player.addAudioSource(audio);
+        sourceIndex = currentPlaylist!.length - 1;
+      }
+      final shuffleIndex = _player.shuffleIndices.indexOf(sourceIndex);
+      final currentShuffleIndex = currentIndex == null
+          ? -1
+          : _player.shuffleIndices.indexOf(currentIndex!);
+      if (shuffleIndex != -1 && shuffleIndex != currentShuffleIndex) {
+        final target = shuffleIndex > currentShuffleIndex
+            ? currentShuffleIndex + 1
+            : currentShuffleIndex;
+        if (shuffleIndex != target) {
+          _shuffleOrder.move(shuffleIndex, target);
+          await _player.shuffle();
+        }
+      }
+      return notifyListeners();
+    }
     if (_player.nextIndex != null && index != -1) {
-      return await move(index, _player.nextIndex!);
+      return await moveSource(index, _player.nextIndex!);
     } else if (_player.nextIndex == null) {
       currentPlaylist!.add(audio);
       _player.addAudioSource(audio);
@@ -198,7 +227,7 @@ class AppAudioPlayerController with ChangeNotifier {
     notifyListeners();
   }
 
-  void _listenPlaybackEvent(PlaybackEvent event) {
+  void _playbackListener(PlaybackEvent event) {
     currentIndex = event.currentIndex;
     state = event.processingState;
     if (event.currentIndex != null &&
@@ -221,11 +250,31 @@ class AppAudioPlayerController with ChangeNotifier {
     notifyListeners();
   }
 
-  void _listenPlayerState(PlayerState state) {
+  void _playerStateListener(PlayerState state) {
     playing = state.playing;
     notifyListeners();
   }
 
   bool _getShuffle() =>
       Hive.box<AppConfig>('config').get('main')?.enableShuffle ?? false;
+}
+
+class ReorderableShuffleOrder extends DefaultShuffleOrder {
+  bool _preserveOrder = false;
+
+  void move(int currentIndex, int newIndex) {
+    indices.insert(newIndex, indices.removeAt(currentIndex));
+    _preserveOrder = true;
+  }
+
+  // player.shuffle() is the only public way to push the order to the
+  // platform; the flag makes it keep the manual reorder instead of reshuffling.
+  @override
+  void shuffle({int? initialIndex}) {
+    if (_preserveOrder) {
+      _preserveOrder = false;
+      return;
+    }
+    super.shuffle(initialIndex: initialIndex);
+  }
 }

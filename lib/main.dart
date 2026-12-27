@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:in_app_webview_flutter/flutter_inappwebview.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:vk_music/common/utils/config/app_config.dart';
@@ -19,6 +21,14 @@ void main() async {
     androidNotificationChannelName: 'VKMusic Playback',
     androidNotificationOngoing: true,
   );
+
+  const loader = SvgAssetLoader('assets/note.svg');
+  await svg.cache.putIfAbsent(
+    loader.cacheKey(null),
+    () => loader.loadBytes(null),
+  );
+
+  PlatformInAppWebViewController.debugLoggingSettings.enabled = false;
 
   await Hive.initFlutter();
   Hive.registerAdapters();

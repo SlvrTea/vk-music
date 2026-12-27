@@ -4,6 +4,9 @@ analyzer:
     must_be_immutable: ignore
     overridden_fields: ignore
     unused_catch_clause: ignore
+  exclude:
+    - build/**
+    - android/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
