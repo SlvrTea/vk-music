@@ -42,28 +42,30 @@ class CoverWidget extends StatelessWidget {
                 fit: BoxFit.cover,
               ),
             ),
-            Center(child: child),
+            ?child,
           ],
         ),
       );
     }
-    return SizedBox(
-      height: h,
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF191919),
+        borderRadius: borderRadius ?? BorderRadius.circular(8),
+      ),
       width: w,
+      height: h,
       child: Stack(
+        alignment: Alignment.center,
         children: [
-          ClipRRect(
-            borderRadius: borderRadius ?? BorderRadius.circular(8),
-            child: Container(color: const Color(0xFF191919)),
-          ),
-          Center(
+          RepaintBoundary(
             child: SvgPicture.asset(
               'assets/note.svg',
               width: w - 20,
               height: w - 20,
+              fit: BoxFit.cover,
             ),
           ),
-          Center(child: child),
+          ?child,
         ],
       ),
     );

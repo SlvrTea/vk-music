@@ -18,10 +18,7 @@ class QueueTab extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         final double animValue = Curves.easeInOut.transform(animation.value);
         final double elevation = lerpDouble(0, 6, animValue)!;
-        return Material(
-          elevation: elevation,
-          child: child,
-        );
+        return Material(elevation: elevation, child: child);
       },
       child: child,
     );
@@ -33,7 +30,8 @@ class QueueTab extends StatelessWidget {
       child: EntityStateNotifierBuilder(
         listenableEntityState: playlist,
         builder: (context, playlist) {
-          if (playlist == null) return const Center(child: Text('В очереди нет песен.'));
+          if (playlist == null)
+            return const Center(child: Text('В очереди нет песен.'));
           final player = context.global.audioPlayer;
           return CustomScrollView(
             slivers: [
@@ -44,15 +42,17 @@ class QueueTab extends StatelessWidget {
                     key: ValueKey(index),
                     index: index,
                     child: AudioTile(
-                      audio: player.shuffleModeEnabled ? playlist[player.shuffleIndices[index]] : playlist[index],
+                      audio: player.shuffleModeEnabled
+                          ? playlist[player.shuffleIndices[index]]
+                          : playlist[index],
                       playlist: playlist,
                       withMenu: true,
                     ),
                   );
                 },
-                onReorder: player.move,
+                onReorderItem: player.move,
                 proxyDecorator: _proxyDecorator,
-              )
+              ),
             ],
           );
         },

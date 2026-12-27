@@ -1,12 +1,10 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:in_app_webview_flutter/flutter_inappwebview.dart';
 
 @RoutePage()
 class KateAuthWidget extends StatelessWidget {
-  const KateAuthWidget({
-    super.key,
-  });
+  const KateAuthWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

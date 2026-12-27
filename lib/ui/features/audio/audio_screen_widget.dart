@@ -67,6 +67,7 @@ class AudioScreen extends ElementaryWidget<IAudioScreenWidgetModel> {
                     },
                     itemCount: audios!.length,
                     onReorder: (currentIndex, newIndex) {
+                      wm.player.moveSource(currentIndex, newIndex);
                       if (currentIndex < newIndex) {
                         newIndex -= 1;
                       }
@@ -76,7 +77,6 @@ class AudioScreen extends ElementaryWidget<IAudioScreenWidgetModel> {
                           audioId: wm.audios.value.data![currentIndex].id,
                           before: oldSong.id,
                         );
-                        wm.player.move(currentIndex, newIndex);
                         wm.moveAudio(currentIndex, newIndex);
                       } else if (newIndex < currentIndex) {
                         final oldSong = wm.audios.value.data![newIndex - 1];
@@ -84,7 +84,6 @@ class AudioScreen extends ElementaryWidget<IAudioScreenWidgetModel> {
                           audioId: wm.audios.value.data![currentIndex].id,
                           after: oldSong.id,
                         );
-                        wm.player.move(currentIndex, newIndex);
                         wm.moveAudio(currentIndex, newIndex);
                       } else {
                         final oldSong = wm.audios.value.data![newIndex];
@@ -92,7 +91,6 @@ class AudioScreen extends ElementaryWidget<IAudioScreenWidgetModel> {
                           audioId: wm.audios.value.data![currentIndex].id,
                           after: oldSong.id,
                         );
-                        wm.player.move(currentIndex, newIndex);
                         wm.moveAudio(currentIndex, newIndex);
                       }
                     },

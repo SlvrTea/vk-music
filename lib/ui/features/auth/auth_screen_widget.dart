@@ -61,6 +61,7 @@ class AuthScreen extends ElementaryWidget<AuthScreenWidgetModel> {
                           TextField(
                             autofillHints: const [AutofillHints.email],
                             controller: wm.emailComtroller,
+                            keyboardType: TextInputType.emailAddress,
                             inputFormatters: [wm.formatter],
                             decoration: const InputDecoration(
                               hintText: 'Почта',
